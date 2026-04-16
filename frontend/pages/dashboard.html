@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile — HarvestDirect</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    .profile-hero { background: linear-gradient(135deg, #1a3a2a, #2d6a4f); padding: 40px 0 80px; color: white; }
+    .profile-card { margin-top: -60px; background: white; border-radius: 20px; box-shadow: var(--shadow-lg); overflow: hidden; }
+    .profile-tabs { display: flex; border-bottom: 1px solid var(--gray-200); padding: 0 24px; }
+    .profile-tab { padding: 14px 20px; font-weight: 600; font-size: 0.9rem; cursor: pointer; border-bottom: 2px solid transparent; color: var(--gray-500); transition: all 0.2s; }
+    .profile-tab.active { color: var(--green-dark); border-bottom-color: var(--green-dark); }
+    .tab-pane { display: none; padding: 24px; }
+    .tab-pane.active { display: block; }
+    .avatar-upload { position: relative; width: 100px; height: 100px; cursor: pointer; }
+    .avatar-upload img, .avatar-upload .avatar-ph { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; background: var(--green-muted); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: 700; color: var(--green-mid); border: 4px solid white; box-shadow: var(--shadow-md); }
+    .avatar-upload-overlay { position: absolute; bottom: 2px; right: 2px; background: var(--green-dark); color: white; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; border: 2px solid white; }
+    .avatar-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border-radius: 50%; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--gray-50); border-radius: var(--radius-sm); padding: 16px; text-align: center; }
+    .stat-num { font-size: 1.6rem; font-weight: 700; color: var(--green-dark); font-family: 'Playfair Display', serif; }
+    .stat-label { font-size: 0.78rem; color: var(--gray-500); margin-top: 2px; }
+    .order-item { display: flex; gap: 14px; padding: 14px; border: 1px solid var(--gray-200); border-radius: var(--radius-sm); margin-bottom: 12px; }
+    .order-item img { width: 60px; height: 60px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+    .password-strength { height: 4px; border-radius: 2px; background: var(--gray-200); margin-top: 6px; transition: all 0.3s; }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="/" class="nav-brand"><div class="logo-icon">🌾</div><div><div class="brand-text">HarvestDirect</div><div class="brand-sub">Farm to Table</div></div></a>
+    <div class="nav-links">
+      <a href="/">Home</a><a href="/shop">Shop</a><a href="/orders">Orders</a><a href="/wishlist">Wishlist</a>
+    </div>
+    <div class="nav-actions">
+      <a href="/cart" class="cart-btn">🛒<span class="cart-count">0</span></a>
+      <div id="nav-user-area" style="display:flex;gap:8px;align-items:center"></div>
+      <button class="hamburger"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+
+<div id="auth-guard" style="display:none">
+  <div class="empty-state" style="padding:80px 20px">
+    <div class="empty-icon">🔐</div>
+    <div class="empty-title">Login Required</div>
+    <div class="empty-desc">Please login to view your profile</div>
+    <a href="/login" class="btn btn-primary">Login Now</a>
+  </div>
+</div>
+
+<div id="profile-content" style="display:none">
+<section class="profile-hero">
+  <div class="container">
+    <div style="display:flex;align-items:center;gap:20px">
+      <div class="avatar-upload" id="avatarWrapper">
+        <div class="avatar-ph" id="avatarDisplay">?</div>
+        <div class="avatar-upload-overlay">📷</div>
+        <input type="file" accept="image/*" id="avatarInput" onchange="uploadProfileImage(this)">
+      </div>
+      <div>
+        <h1 style="color:white;font-size:1.6rem;margin-bottom:4px" id="profileName">Loading...</h1>
+        <div style="opacity:0.8;font-size:0.9rem" id="profileEmail"></div>
+        <div style="margin-top:10px;display:flex;gap:10px;align-items:center">
+          <span id="profileRole" class="badge" style="font-size:0.78rem"></span>
+          <span class="points-badge" id="loyaltyBadge">🌟 0 Points</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container" style="padding-top:0">
+  <div class="profile-card">
+    <div class="profile-tabs">
+      <div class="profile-tab active" onclick="switchTab('overview')">📊 Overview</div>
+      <div class="profile-tab" onclick="switchTab('edit')">✏️ Edit Profile</div>
+      <div class="profile-tab" onclick="switchTab('address')">📍 Address</div>
+      <div class="profile-tab" onclick="switchTab('security')">🔒 Security</div>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div class="tab-pane active" id="tab-overview">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-num" id="statOrders">0</div><div class="stat-label">Orders Placed</div></div>
+        <div class="stat-card"><div class="stat-num" id="statPoints">0</div><div class="stat-label">Loyalty Points</div></div>
+        <div class="stat-card"><div class="stat-num" id="statSaved">₹0</div><div class="stat-label">Total Saved</div></div>
+      </div>
+      <h3 style="margin-bottom:16px;font-size:1rem">Recent Orders</h3>
+      <div id="recentOrders"><div class="spinner"></div></div>
+    </div>
+
+    <!-- EDIT PROFILE -->
+    <div class="tab-pane" id="tab-edit">
+      <div id="editAlert"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Full Name *</label><input type="text" class="form-input" id="editName" placeholder="Your full name"></div>
+        <div class="form-group"><label class="form-label">Phone</label><input type="tel" class="form-input" id="editPhone" placeholder="10-digit mobile number"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Bio</label><textarea class="form-textarea" id="editBio" rows="3" placeholder="Tell us a little about yourself..."></textarea></div>
+      <button class="btn btn-primary" onclick="saveProfile()">💾 Save Changes</button>
+    </div>
+
+    <!-- ADDRESS -->
+    <div class="tab-pane" id="tab-address">
+      <div id="addrAlert"></div>
+      <div class="form-group"><label class="form-label">Street Address</label><input type="text" class="form-input" id="addrStreet" placeholder="House no, street, area"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">City</label><input type="text" class="form-input" id="addrCity" placeholder="City"></div>
+        <div class="form-group"><label class="form-label">State</label><input type="text" class="form-input" id="addrState" placeholder="State"></div>
+      </div>
+      <div class="form-group" style="max-width:200px"><label class="form-label">PIN Code</label><input type="text" class="form-input" id="addrPin" placeholder="6-digit PIN" maxlength="6"></div>
+      <button class="btn btn-primary" onclick="saveAddress()">📍 Save Address</button>
+    </div>
+
+    <!-- SECURITY -->
+    <div class="tab-pane" id="tab-security">
+      <div id="secAlert"></div>
+      <div class="form-group"><label class="form-label">Current Password</label><input type="password" class="form-input" id="curPwd" placeholder="Enter current password"></div>
+      <div class="form-group">
+        <label class="form-label">New Password</label>
+        <input type="password" class="form-input" id="newPwd" placeholder="Min 8 characters" oninput="checkPwdStrength(this.value)">
+        <div id="pwdStrengthBar" class="password-strength" style="width:0"></div>
+        <div id="pwdStrengthText" style="font-size:0.78rem;margin-top:4px;color:var(--gray-500)"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Confirm New Password</label><input type="password" class="form-input" id="conPwd" placeholder="Repeat new password"></div>
+      <button class="btn btn-primary" onclick="changePassword()">🔒 Update Password</button>
+      <div style="margin-top:24px;padding-top:24px;border-top:1px solid var(--gray-200)">
+        <h3 style="margin-bottom:8px;color:var(--red);font-size:1rem">Danger Zone</h3>
+        <p style="font-size:0.88rem;color:var(--gray-500);margin-bottom:12px">Logged in on another device? Logout everywhere.</p>
+        <button class="btn btn-danger btn-sm" onclick="logout()">🚪 Logout from All Devices</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="main-footer"></div>
+<script src="/js/app.js"></script>
+<script>
+let currentUser = null;
+
+async function init() {
+  if (!Auth.isLoggedIn()) {
+    document.getElementById('auth-guard').style.display = 'block';
+    return;
+  }
+  document.getElementById('profile-content').style.display = 'block';
+  try {
+    const d = await apiFetch('/api/auth/me');
+    currentUser = d.user;
+    renderProfile(currentUser);
+    loadRecentOrders();
+  } catch { Auth.clearAuth(); window.location='/login'; }
+}
+
+function renderProfile(u) {
+  document.getElementById('profileName').textContent = u.name;
+  document.getElementById('profileEmail').textContent = u.email + (u.phone ? ` · ${u.phone}` : '');
+  document.getElementById('loyaltyBadge').textContent = `🌟 ${u.loyaltyPoints || 0} Points`;
+  const roleColors = { admin: '#e63946', farmer: '#2d6a4f', customer: '#40916c' };
+  document.getElementById('profileRole').innerHTML = `<span style="background:${roleColors[u.role]};color:white;padding:3px 10px;border-radius:10px;font-size:0.72rem;font-weight:700;text-transform:uppercase">${u.role}</span>`;
+  document.getElementById('statPoints').textContent = u.loyaltyPoints || 0;
+
+  // Avatar
+  const disp = document.getElementById('avatarDisplay');
+  if (u.profileImage) {
+    disp.outerHTML = `<img src="${u.profileImage}" id="avatarDisplay" alt="${u.name}" style="width:100px;height:100px;border-radius:50%;object-fit:cover;border:4px solid white;box-shadow:var(--shadow-md)">`;
+  } else {
+    disp.textContent = u.name[0].toUpperCase();
+    disp.style.cssText = 'width:100px;height:100px;border-radius:50%;background:var(--green-muted);display:flex;align-items:center;justify-content:center;font-size:2.5rem;font-weight:700;color:var(--green-mid);border:4px solid white;box-shadow:var(--shadow-md)';
+  }
+
+  // Pre-fill forms
+  document.getElementById('editName').value = u.name || '';
+  document.getElementById('editPhone').value = u.phone || '';
+  document.getElementById('editBio').value = u.bio || '';
+  if (u.address) {
+    document.getElementById('addrStreet').value = u.address.street || '';
+    document.getElementById('addrCity').value = u.address.city || '';
+    document.getElementById('addrState').value = u.address.state || '';
+    document.getElementById('addrPin').value = u.address.pincode || '';
+  }
+}
+
+async function loadRecentOrders() {
+  const el = document.getElementById('recentOrders');
+  try {
+    const d = await apiFetch('/api/orders/my');
+    const orders = d.orders || [];
+    document.getElementById('statOrders').textContent = orders.length;
+    const delivered = orders.filter(o => o.orderStatus === 'delivered').length;
+    const saved = orders.reduce((s, o) => s + (o.discount || 0), 0);
+    document.getElementById('statSaved').textContent = '₹' + saved;
+
+    if (!orders.length) { el.innerHTML = `<div class="empty-state"><div class="empty-icon">📦</div><div class="empty-title">No orders yet</div><a href="/shop" class="btn btn-primary btn-sm">Start Shopping</a></div>`; return; }
+
+    el.innerHTML = orders.slice(0, 5).map(o => `
+      <div class="order-item">
+        <img src="${o.items[0]?.image || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=100'}" alt="">
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:0.9rem">#${o.orderNumber}</div>
+          <div style="font-size:0.8rem;color:var(--gray-500);margin-top:2px">${o.items.length} item(s) · ₹${o.totalAmount}</div>
+          <div style="margin-top:6px"><span class="status status-${o.orderStatus}">${o.orderStatus}</span></div>
+        </div>
+        <div style="text-align:right;font-size:0.8rem;color:var(--gray-500)">${new Date(o.createdAt).toLocaleDateString('en-IN')}</div>
+      </div>`).join('');
+  } catch { el.innerHTML = '<div class="alert alert-error">Failed to load orders</div>'; }
+}
+
+async function uploadProfileImage(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const formData = new FormData();
+  formData.append('profileImage', file);
+  try {
+    const token = Auth.getToken();
+    const res = await fetch('/api/auth/profile/image', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: formData });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    Auth.setAuth(token, { ...Auth.getUser(), profileImage: data.imageUrl });
+    renderProfile(data.user);
+    showToast('Profile photo updated! 📷');
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function saveProfile() {
+  const name = document.getElementById('editName').value.trim();
+  if (!name) { showToast('Name is required', 'error'); return; }
+  try {
+    const d = await apiFetch('/api/auth/profile', { method: 'PUT', body: JSON.stringify({ name, phone: document.getElementById('editPhone').value, bio: document.getElementById('editBio').value }) });
+    Auth.setAuth(Auth.getToken(), { ...Auth.getUser(), name: d.user.name });
+    renderProfile(d.user);
+    showToast('Profile updated! ✅');
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function saveAddress() {
+  const address = { street: document.getElementById('addrStreet').value, city: document.getElementById('addrCity').value, state: document.getElementById('addrState').value, pincode: document.getElementById('addrPin').value };
+  try {
+    await apiFetch('/api/auth/profile', { method: 'PUT', body: JSON.stringify({ address }) });
+    showToast('Address saved! 📍');
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function changePassword() {
+  const cur = document.getElementById('curPwd').value;
+  const nw = document.getElementById('newPwd').value;
+  const con = document.getElementById('conPwd').value;
+  if (!cur || !nw || !con) { showToast('All fields required', 'error'); return; }
+  if (nw.length < 8) { showToast('New password must be at least 8 characters', 'error'); return; }
+  if (nw !== con) { showToast('Passwords do not match', 'error'); return; }
+  try {
+    await apiFetch('/api/auth/change-password', { method: 'PUT', body: JSON.stringify({ currentPassword: cur, newPassword: nw }) });
+    document.getElementById('curPwd').value = '';
+    document.getElementById('newPwd').value = '';
+    document.getElementById('conPwd').value = '';
+    showToast('Password updated! 🔒');
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+function checkPwdStrength(val) {
+  const bar = document.getElementById('pwdStrengthBar');
+  const txt = document.getElementById('pwdStrengthText');
+  if (!val) { bar.style.width = '0'; txt.textContent = ''; return; }
+  let score = 0;
+  if (val.length >= 8) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+  const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+  const colors = ['', '#e63946', '#f77f00', '#2d6a4f', '#16a34a'];
+  bar.style.width = (score * 25) + '%';
+  bar.style.background = colors[score];
+  txt.textContent = labels[score];
+  txt.style.color = colors[score];
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.profile-tab').forEach((t, i) => {
+    const tabs = ['overview', 'edit', 'address', 'security'];
+    t.classList.toggle('active', tabs[i] === name);
+  });
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+init();
+</script>
+</body>
+</html>

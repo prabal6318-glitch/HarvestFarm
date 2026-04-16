@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HarvestDirect — Fresh From Farm to Your Table</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    .hero { background: linear-gradient(135deg, #1a3a2a 0%, #2d6a4f 60%, #40916c 100%); color: white; padding: 90px 0 80px; position: relative; overflow: hidden; }
+    .hero::before { content: ''; position: absolute; right: -100px; top: -100px; width: 600px; height: 600px; border-radius: 50%; background: rgba(255,255,255,0.04); pointer-events: none; }
+    .hero-inner { max-width: 1280px; margin: 0 auto; padding: 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; position: relative; z-index: 1; }
+    .hero-tag { display: inline-block; background: rgba(255,255,255,0.15); padding: 6px 16px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 20px; }
+    .hero-title { font-family: 'Playfair Display', serif; font-size: 3rem; font-weight: 700; line-height: 1.15; margin-bottom: 20px; }
+    .hero-title span { color: #f4c430; }
+    .hero-desc { font-size: 1rem; opacity: 0.85; line-height: 1.8; margin-bottom: 32px; }
+    .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+    .hero-stats { display: flex; gap: 32px; margin-top: 40px; }
+    .hero-stat-num { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 700; }
+    .hero-stat-label { font-size: 0.78rem; opacity: 0.7; text-transform: uppercase; letter-spacing: 1px; }
+    .hero-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .hero-card { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); border-radius: 14px; padding: 16px; text-align: center; transition: background 0.2s; }
+    .hero-card:hover { background: rgba(255,255,255,0.18); }
+    .hero-card img { width: 100%; height: 100px; object-fit: cover; border-radius: 8px; margin-bottom: 8px; }
+    .hero-card-name { font-size: 0.85rem; font-weight: 600; }
+    .hero-card-price { font-size: 0.78rem; opacity: 0.8; }
+    .why-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+    .why-card { text-align: center; padding: 32px 20px; background: white; border-radius: 14px; box-shadow: 0 4px 20px rgba(26,58,42,0.1); transition: transform 0.2s; }
+    .why-card:hover { transform: translateY(-4px); }
+    .why-icon { font-size: 2.4rem; margin-bottom: 14px; }
+    .why-title { font-family: 'Playfair Display', serif; font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; color: #1a3a2a; }
+    .why-desc { font-size: 0.85rem; color: #4a5e52; line-height: 1.7; }
+    .categories-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; }
+    .cat-card { text-align: center; padding: 20px 12px; background: white; border-radius: 14px; cursor: pointer; transition: all 0.3s; border: 2px solid transparent; text-decoration: none; color: #1c2b1f; }
+    .cat-card:hover { border-color: #52b788; background: rgba(82,183,136,0.06); transform: translateY(-3px); }
+    .cat-icon { font-size: 2rem; margin-bottom: 8px; }
+    .cat-name { font-size: 0.8rem; font-weight: 600; }
+    .banner { background: linear-gradient(135deg, #f4c430 0%, #e8a000 100%); border-radius: 14px; padding: 40px 48px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .banner-text h2 { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: #1a3a2a; margin-bottom: 8px; }
+    .banner-text p { color: #1a3a2a; opacity: 0.8; }
+    .promo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .promo-card { border-radius: 14px; padding: 32px; color: white; position: relative; overflow: hidden; }
+    .promo-card::before { content: ''; position: absolute; right: -30px; bottom: -30px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,0.1); }
+    .promo-card h3 { font-family: 'Playfair Display', serif; font-size: 1.4rem; margin-bottom: 8px; }
+    .testimonials-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .testimonial-card { background: white; border-radius: 14px; padding: 24px; box-shadow: var(--shadow-sm); }
+    .testimonial-text { font-size: 0.9rem; line-height: 1.7; color: var(--text-muted); margin-bottom: 16px; font-style: italic; }
+    .testimonial-author { display: flex; align-items: center; gap: 10px; }
+    .testimonial-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--green-muted); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--green-mid); }
+    @media(max-width:1024px) { .categories-grid { grid-template-columns: repeat(4, 1fr); } }
+    @media(max-width:768px) { .hero-inner { grid-template-columns: 1fr; } .hero-title { font-size: 2.2rem; } .hero-cards { display: none; } .why-grid { grid-template-columns: 1fr 1fr; } .categories-grid { grid-template-columns: repeat(4, 1fr); } .banner { flex-direction: column; text-align: center; } .promo-grid { grid-template-columns: 1fr; } .testimonials-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="/" class="nav-brand"><div class="logo-icon">🌾</div><div><div class="brand-text">HarvestDirect</div><div class="brand-sub">Farm to Table</div></div></a>
+    <div class="nav-links">
+      <a href="/" class="active">Home</a><a href="/shop">Shop</a>
+      <a href="/shop?category=organic">Organic</a><a href="/shop?category=seasonal">Seasonal</a>
+    </div>
+    <div class="nav-actions">
+      <a href="/cart" class="cart-btn">🛒<span class="cart-count">0</span></a>
+      <a href="/wishlist" style="font-size:1.2rem;color:var(--gray-500);transition:color 0.2s" title="Wishlist" onmouseover="this.style.color='#e63946'" onmouseout="this.style.color='var(--gray-500)'">❤️</a>
+      <div id="nav-user-area" style="display:flex;gap:8px;align-items:center"></div>
+      <button class="hamburger"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-tag">🌱 100% Farm Direct</div>
+      <h1 class="hero-title">From the Field <span>Straight</span> to Your Kitchen</h1>
+      <p class="hero-desc">No middlemen. No cold storage delays. Just fresh vegetables, fruits, dairy, spices, and more — delivered from verified local farmers directly to your door.</p>
+      <div class="hero-btns">
+        <a href="/shop" class="btn" style="background:#f4c430;color:#1a3a2a;font-weight:700">Shop Now →</a>
+        <a href="/register?role=farmer" class="btn" style="background:rgba(255,255,255,0.15);color:white;border:1px solid rgba(255,255,255,0.3)">Sell as Farmer</a>
+      </div>
+      <div class="hero-stats">
+        <div><div class="hero-stat-num">500+</div><div class="hero-stat-label">Local Farmers</div></div>
+        <div><div class="hero-stat-num">35+</div><div class="hero-stat-label">Product Categories</div></div>
+        <div><div class="hero-stat-num">24hr</div><div class="hero-stat-label">Fresh Guarantee</div></div>
+        <div><div class="hero-stat-num">10K+</div><div class="hero-stat-label">Happy Customers</div></div>
+      </div>
+    </div>
+    <div><div class="hero-cards" id="heroCards"><div class="spinner"></div></div></div>
+  </div>
+</section>
+
+<!-- WHY US -->
+<section class="section" style="background:white">
+  <div class="container">
+    <div class="why-grid">
+      <div class="why-card"><div class="why-icon">🚜</div><div class="why-title">Direct from Farm</div><div class="why-desc">We cut the supply chain. Your produce goes directly from the farmer's field to your home.</div></div>
+      <div class="why-card"><div class="why-icon">🌿</div><div class="why-title">Certified Organic</div><div class="why-desc">Many products are pesticide-free and certified organic, verified by our agri-experts.</div></div>
+      <div class="why-card"><div class="why-icon">⚡</div><div class="why-title">Same-Day Harvest</div><div class="why-desc">Produce is harvested the same morning it is dispatched for maximum freshness.</div></div>
+      <div class="why-card"><div class="why-icon">💚</div><div class="why-title">Support Farmers</div><div class="why-desc">85% of every rupee you spend goes directly to the farming family — fair & transparent.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CATEGORIES -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag">Browse by Category</div>
+      <h2 class="section-title">What Are You Looking For?</h2>
+    </div>
+    <div class="categories-grid">
+      <a href="/shop?category=vegetables" class="cat-card"><div class="cat-icon">🥦</div><div class="cat-name">Vegetables</div></a>
+      <a href="/shop?category=fruits" class="cat-card"><div class="cat-icon">🍎</div><div class="cat-name">Fruits</div></a>
+      <a href="/shop?category=dairy" class="cat-card"><div class="cat-icon">🥛</div><div class="cat-name">Dairy</div></a>
+      <a href="/shop?category=grains" class="cat-card"><div class="cat-icon">🌾</div><div class="cat-name">Grains</div></a>
+      <a href="/shop?category=spices" class="cat-card"><div class="cat-icon">🌶️</div><div class="cat-name">Spices</div></a>
+      <a href="/shop?category=herbs" class="cat-card"><div class="cat-icon">🌿</div><div class="cat-name">Herbs</div></a>
+      <a href="/shop?category=honey" class="cat-card"><div class="cat-icon">🍯</div><div class="cat-name">Honey</div></a>
+      <a href="/shop?category=eggs" class="cat-card"><div class="cat-icon">🥚</div><div class="cat-name">Eggs</div></a>
+      <a href="/shop?category=pulses" class="cat-card"><div class="cat-icon">🫘</div><div class="cat-name">Pulses & Dal</div></a>
+      <a href="/shop?category=dryfruits" class="cat-card"><div class="cat-icon">🥜</div><div class="cat-name">Dry Fruits</div></a>
+      <a href="/shop?category=oilseeds" class="cat-card"><div class="cat-icon">🫙</div><div class="cat-name">Oils</div></a>
+      <a href="/shop?category=flowers" class="cat-card"><div class="cat-icon">🌸</div><div class="cat-name">Flowers</div></a>
+      <a href="/shop?category=organic" class="cat-card"><div class="cat-icon">🌱</div><div class="cat-name">Organic</div></a>
+      <a href="/shop?category=seasonal" class="cat-card"><div class="cat-icon">📦</div><div class="cat-name">Seasonal Boxes</div></a>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURED PRODUCTS -->
+<section class="section" style="background:white">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag">Hand-Picked</div>
+      <h2 class="section-title">Featured Products</h2>
+      <p class="section-subtitle">Personally selected from the best farms around India</p>
+    </div>
+    <div id="featuredProducts" class="products-grid"><div class="spinner"></div></div>
+    <div style="text-align:center;margin-top:32px"><a href="/shop" class="btn btn-primary btn-lg">View All Products →</a></div>
+  </div>
+</section>
+
+<!-- PROMO BANNERS -->
+<section class="section">
+  <div class="container">
+    <div class="promo-grid">
+      <div class="promo-card" style="background:linear-gradient(135deg,#1a3a2a,#2d6a4f)">
+        <h3>🌱 Go Organic</h3>
+        <p style="opacity:0.85;font-size:0.9rem;margin-bottom:16px">Discover our range of certified organic produce grown with natural methods.</p>
+        <a href="/shop?category=organic" class="btn btn-gold btn-sm">Shop Organic</a>
+      </div>
+      <div class="promo-card" style="background:linear-gradient(135deg,#92400e,#d97706)">
+        <h3>🌶️ Fresh Spices</h3>
+        <p style="opacity:0.85;font-size:0.9rem;margin-bottom:16px">Real Kerala pepper, Kashmiri chilli, and pure Sangli turmeric — sourced direct.</p>
+        <a href="/shop?category=spices" class="btn btn-sm" style="background:white;color:#92400e">Shop Spices</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FARMER BANNER -->
+<section class="section" style="background:white">
+  <div class="container">
+    <div class="banner">
+      <div class="banner-text">
+        <h2>Are You a Farmer? 🌾</h2>
+        <p>Join 500+ farmers already selling directly on HarvestDirect and earn 85% of every sale.</p>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <a href="/register?role=farmer" class="btn btn-primary">Start Selling Today</a>
+        <a href="#" class="btn" style="background:rgba(26,58,42,0.1);color:#1a3a2a">Learn More</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-tag">Customer Love</div>
+      <h2 class="section-title">What Our Customers Say</h2>
+    </div>
+    <div class="testimonials-grid">
+      <div class="testimonial-card">
+        <div style="color:var(--gold-dark);margin-bottom:8px;font-size:1.1rem">⭐⭐⭐⭐⭐</div>
+        <p class="testimonial-text">"The tomatoes from Ramesh's farm are unlike anything I've had from a supermarket. So fresh, so flavourful — I will never go back!"</p>
+        <div class="testimonial-author"><div class="testimonial-avatar">P</div><div><div style="font-weight:600;font-size:0.88rem">Priya Sharma</div><div style="font-size:0.78rem;color:var(--gray-500)">Jaipur, Rajasthan</div></div></div>
+      </div>
+      <div class="testimonial-card">
+        <div style="color:var(--gold-dark);margin-bottom:8px;font-size:1.1rem">⭐⭐⭐⭐⭐</div>
+        <p class="testimonial-text">"The Kerala black pepper is absolutely premium. You can tell the difference from the first use. Delivery was fast and packaging was perfect."</p>
+        <div class="testimonial-author"><div class="testimonial-avatar">A</div><div><div style="font-weight:600;font-size:0.88rem">Ankit Verma</div><div style="font-size:0.78rem;color:var(--gray-500)">Delhi</div></div></div>
+      </div>
+      <div class="testimonial-card">
+        <div style="color:var(--gold-dark);margin-bottom:8px;font-size:1.1rem">⭐⭐⭐⭐⭐</div>
+        <p class="testimonial-text">"The seasonal vegetable box every week has transformed how I cook. Everything is fresh, nothing goes to waste. Highly recommended!"</p>
+        <div class="testimonial-author"><div class="testimonial-avatar">S</div><div><div style="font-weight:600;font-size:0.88rem">Sneha Iyer</div><div style="font-size:0.78rem;color:var(--gray-500)">Pune, Maharashtra</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="main-footer"></div>
+<script src="/js/app.js"></script>
+<script>
+async function loadFeatured() {
+  try {
+    const d = await fetch('/api/products/featured').then(r => r.json());
+    const el = document.getElementById('featuredProducts');
+    if (d.products?.length) el.innerHTML = d.products.map(p => renderProductCard(p)).join('');
+    else el.innerHTML = '<div class="empty-state"><div class="empty-icon">🌾</div><div class="empty-title">Products loading soon</div></div>';
+    // Also populate hero cards
+    const heroEl = document.getElementById('heroCards');
+    if (d.products?.length) {
+      heroEl.innerHTML = d.products.slice(0,4).map(p => `
+        <a href="/product/${p._id}" class="hero-card">
+          <img src="${p.images?.[0] || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300'}" alt="${p.name}">
+          <div class="hero-card-name">${p.name}</div>
+          <div class="hero-card-price">₹${p.price} / ${p.unit}</div>
+        </a>`).join('');
+    } else heroEl.innerHTML = '';
+  } catch { document.getElementById('featuredProducts').innerHTML = '<div class="alert alert-error">Failed to load products. Please start the server.</div>'; }
+}
+loadFeatured();
+</script>
+</body>
+</html>

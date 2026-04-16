@@ -1,0 +1,11 @@
+{
+  "name": "harvestdirect",
+  "version": "1.0.0",
+  "description": "Farm-to-Table E-Commerce Platform",
+  "scripts": {
+    "start": "cd backend && node server.js",
+    "dev": "cd backend && npx nodemon server.js",
+    "seed": "cd backend && node config/seed.js",
+    "install-deps": "cd backend && npm install"
+  }
+}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — HarvestDirect</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 40px 16px; background: linear-gradient(135deg, #1a3a2a 0%, #40916c 100%); }
+    .auth-card { background: white; border-radius: 20px; padding: 40px; max-width: 420px; width: 100%; box-shadow: var(--shadow-lg); }
+    .auth-logo { text-align: center; margin-bottom: 28px; }
+    .auth-title { font-size: 1.5rem; font-weight: 700; color: var(--green-dark); margin-bottom: 6px; }
+    .auth-sub { font-size: 0.88rem; color: var(--gray-500); }
+    .divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--gray-500); font-size: 0.82rem; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--gray-200); }
+  </style>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo"><a href="/" style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:var(--green-dark)">🌾 HarvestDirect</a></div>
+    <h2 class="auth-title">Welcome Back!</h2>
+    <p class="auth-sub">Login to continue shopping fresh produce</p>
+    <div id="loginAlert" style="margin-top:16px"></div>
+    <form id="loginForm" style="margin-top:24px" onsubmit="return false">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" class="form-input" id="email" placeholder="your@email.com" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label" style="display:flex;justify-content:space-between">
+          <span>Password</span>
+          <a href="#" style="font-size:0.82rem;color:var(--green-pale)">Forgot password?</a>
+        </label>
+        <div style="position:relative">
+          <input type="password" class="form-input" id="password" placeholder="Enter your password" required autocomplete="current-password">
+          <button type="button" onclick="togglePwd()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--gray-500)" id="pwdToggle">👁️</button>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" id="loginBtn" onclick="doLogin()" style="margin-top:8px">Login →</button>
+    </form>
+    <div class="divider">or try a demo account</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-outline btn-sm" style="flex:1" onclick="fillDemo('customer')">👤 Customer</button>
+      <button class="btn btn-outline btn-sm" style="flex:1" onclick="fillDemo('farmer')">🌾 Farmer</button>
+      <button class="btn btn-outline btn-sm" style="flex:1" onclick="fillDemo('admin')">⚙️ Admin</button>
+    </div>
+    <p style="text-align:center;margin-top:24px;font-size:0.88rem;color:var(--gray-500)">Don't have an account? <a href="/register" style="color:var(--green-mid);font-weight:600">Register here</a></p>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+<script>
+const demos = { customer: ['priya@customer.com','customer123'], farmer: ['ramesh@farm.com','farmer123'], admin: ['admin@harvestdirect.com','admin123'] };
+function fillDemo(type) { document.getElementById('email').value = demos[type][0]; document.getElementById('password').value = demos[type][1]; }
+function togglePwd() { const i = document.getElementById('password'); const t = document.getElementById('pwdToggle'); if (i.type === 'password') { i.type = 'text'; t.textContent = '🙈'; } else { i.type = 'password'; t.textContent = '👁️'; } }
+
+async function doLogin() {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const alertEl = document.getElementById('loginAlert');
+  const btn = document.getElementById('loginBtn');
+  if (!email || !password) { alertEl.innerHTML = '<div class="alert alert-error">Please fill all fields</div>'; return; }
+  btn.textContent = '⏳ Logging in...'; btn.disabled = true;
+  try {
+    const d = await apiFetch('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+    Auth.setAuth(d.token, d.user);
+    showToast('Welcome back, ' + d.user.name + '! 🎉');
+    const defaultRedirect = d.user.role === 'admin' ? '/admin' : d.user.role === 'farmer' ? '/farmer-dashboard' : '/';
+    const redirect = new URLSearchParams(window.location.search).get('redirect') || defaultRedirect;
+    setTimeout(() => window.location = redirect, 500);
+  } catch (err) {
+    alertEl.innerHTML = `<div class="alert alert-error">❌ ${err.message}</div>`;
+    btn.textContent = 'Login →'; btn.disabled = false;
+  }
+}
+
+document.getElementById('loginForm').addEventListener('keypress', e => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>

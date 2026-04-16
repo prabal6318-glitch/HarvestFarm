@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register — HarvestDirect</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 40px 16px; background: linear-gradient(135deg, #1a3a2a 0%, #40916c 100%); }
+    .auth-card { background: white; border-radius: 20px; padding: 40px; max-width: 500px; width: 100%; box-shadow: var(--shadow-lg); }
+    .role-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    .role-option { border: 2px solid var(--gray-200); border-radius: var(--radius-sm); padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s; }
+    .role-option.active { border-color: var(--green-mid); background: var(--green-muted); }
+    .role-option input { display: none; }
+    .farmer-fields { display: none; }
+    .farmer-fields.show { display: block; }
+  </style>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card">
+    <div style="text-align:center;margin-bottom:28px"><a href="/" style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:var(--green-dark)">🌾 HarvestDirect</a></div>
+    <h2 style="font-size:1.5rem;font-weight:700;color:var(--green-dark);margin-bottom:6px">Create Account</h2>
+    <p style="font-size:0.88rem;color:var(--gray-500);margin-bottom:24px">Join India's largest farm-to-table marketplace</p>
+    <div id="regAlert"></div>
+
+    <div style="margin-bottom:20px">
+      <div class="form-label" style="margin-bottom:10px">I want to:</div>
+      <div class="role-selector">
+        <label class="role-option active" id="roleCustomer" onclick="selectRole('customer')">
+          <div style="font-size:1.8rem;margin-bottom:6px">🛒</div>
+          <div style="font-weight:600;font-size:0.9rem">Buy Products</div>
+          <div style="font-size:0.78rem;color:var(--gray-500)">As a Customer</div>
+        </label>
+        <label class="role-option" id="roleFarmer" onclick="selectRole('farmer')">
+          <div style="font-size:1.8rem;margin-bottom:6px">🌾</div>
+          <div style="font-weight:600;font-size:0.9rem">Sell Products</div>
+          <div style="font-size:0.78rem;color:var(--gray-500)">As a Farmer</div>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Full Name *</label><input type="text" class="form-input" id="name" placeholder="Your full name" required></div>
+      <div class="form-group"><label class="form-label">Phone</label><input type="tel" class="form-input" id="phone" placeholder="10-digit number"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Email Address *</label><input type="email" class="form-input" id="email" placeholder="your@email.com" required></div>
+    <div class="form-group">
+      <label class="form-label">Password *</label>
+      <input type="password" class="form-input" id="password" placeholder="Min 8 characters" required oninput="checkPwd(this.value)">
+      <div style="display:flex;gap:4px;margin-top:6px" id="pwdDots">
+        <div style="height:4px;flex:1;border-radius:2px;background:var(--gray-200)" id="d1"></div>
+        <div style="height:4px;flex:1;border-radius:2px;background:var(--gray-200)" id="d2"></div>
+        <div style="height:4px;flex:1;border-radius:2px;background:var(--gray-200)" id="d3"></div>
+        <div style="height:4px;flex:1;border-radius:2px;background:var(--gray-200)" id="d4"></div>
+      </div>
+    </div>
+
+    <div class="farmer-fields" id="farmerFields">
+      <div class="form-group"><label class="form-label">Farm Name *</label><input type="text" class="form-input" id="farmName" placeholder="e.g. Ramesh's Organic Farm"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Farm Location *</label><input type="text" class="form-input" id="farmLocation" placeholder="City, State"></div>
+        <div class="form-group"><label class="form-label">Farm Type</label>
+          <select class="form-select" id="farmType">
+            <option value="organic">🌱 Organic</option>
+            <option value="conventional">🌾 Conventional</option>
+            <option value="mixed" selected>🔄 Mixed</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <input type="hidden" id="role" value="customer">
+    <button class="btn btn-primary btn-block btn-lg" id="regBtn" onclick="doRegister()">Create Account →</button>
+    <p style="text-align:center;margin-top:20px;font-size:0.88rem;color:var(--gray-500)">Already have an account? <a href="/login" style="color:var(--green-mid);font-weight:600">Login here</a></p>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+<script>
+if (Auth.isLoggedIn()) window.location = '/';
+
+// Pre-select from URL param
+const urlRole = new URLSearchParams(window.location.search).get('role');
+if (urlRole === 'farmer') selectRole('farmer');
+
+function selectRole(r) {
+  document.getElementById('role').value = r;
+  document.getElementById('roleCustomer').classList.toggle('active', r === 'customer');
+  document.getElementById('roleFarmer').classList.toggle('active', r === 'farmer');
+  document.getElementById('farmerFields').classList.toggle('show', r === 'farmer');
+}
+
+function checkPwd(v) {
+  let score = 0;
+  if (v.length >= 8) score++;
+  if (/[A-Z]/.test(v)) score++;
+  if (/[0-9]/.test(v)) score++;
+  if (/[^A-Za-z0-9]/.test(v)) score++;
+  const colors = ['var(--gray-200)','#e63946','#f77f00','#40916c','#16a34a'];
+  for (let i = 1; i <= 4; i++) document.getElementById('d'+i).style.background = i <= score ? colors[score] : 'var(--gray-200)';
+}
+
+async function doRegister() {
+  const alertEl = document.getElementById('regAlert');
+  const btn = document.getElementById('regBtn');
+  const role = document.getElementById('role').value;
+  const data = {
+    name: document.getElementById('name').value.trim(),
+    email: document.getElementById('email').value.trim(),
+    password: document.getElementById('password').value,
+    phone: document.getElementById('phone').value,
+    role
+  };
+  if (role === 'farmer') {
+    data.farmName = document.getElementById('farmName').value.trim();
+    data.farmLocation = document.getElementById('farmLocation').value.trim();
+    data.farmType = document.getElementById('farmType').value;
+    if (!data.farmName || !data.farmLocation) { alertEl.innerHTML = '<div class="alert alert-error">Please fill in your farm details</div>'; return; }
+  }
+  if (!data.name || !data.email || !data.password) { alertEl.innerHTML = '<div class="alert alert-error">Please fill all required fields</div>'; return; }
+  if (data.password.length < 8) { alertEl.innerHTML = '<div class="alert alert-error">Password must be at least 8 characters</div>'; return; }
+  btn.textContent = '⏳ Creating account...'; btn.disabled = true;
+  try {
+    const d = await apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify(data) });
+    Auth.setAuth(d.token, d.user);
+    showToast('Welcome to HarvestDirect! 🌾');
+    setTimeout(() => window.location = role === 'farmer' ? '/farmer-dashboard' : '/', 600);
+  } catch (err) {
+    alertEl.innerHTML = `<div class="alert alert-error">❌ ${err.message}</div>`;
+    btn.textContent = 'Create Account →'; btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>

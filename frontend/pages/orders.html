@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Orders — HarvestDirect</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    .order-card { background: white; border-radius: var(--radius); box-shadow: var(--shadow-sm); margin-bottom: 16px; overflow: hidden; border: 1px solid var(--gray-200); }
+    .order-header { padding: 16px 20px; background: var(--gray-50); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--gray-200); }
+    .order-items { padding: 16px 20px; }
+    .order-item-row { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--gray-100); }
+    .order-item-row:last-child { border-bottom: none; }
+    .order-item-row img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+    .order-footer { padding: 12px 20px; border-top: 1px solid var(--gray-200); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .track-steps { display: flex; align-items: center; margin: 16px 0; }
+    .track-step { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; }
+    .track-step::after { content: ''; position: absolute; right: -50%; top: 14px; width: 100%; height: 2px; background: var(--gray-200); z-index: 0; }
+    .track-step:last-child::after { display: none; }
+    .track-dot { width: 28px; height: 28px; border-radius: 50%; background: var(--gray-200); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; z-index: 1; font-weight: 700; }
+    .track-dot.done { background: var(--green-mid); color: white; }
+    .track-dot.active { background: var(--gold); color: var(--green-dark); }
+    .track-label { font-size: 0.7rem; color: var(--gray-500); margin-top: 4px; text-align: center; }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="/" class="nav-brand"><div class="logo-icon">🌾</div><div><div class="brand-text">HarvestDirect</div><div class="brand-sub">Farm to Table</div></div></a>
+    <div class="nav-links"><a href="/">Home</a><a href="/shop">Shop</a><a href="/orders" class="active">Orders</a><a href="/dashboard">Profile</a></div>
+    <div class="nav-actions">
+      <a href="/cart" class="cart-btn">🛒<span class="cart-count">0</span></a>
+      <div id="nav-user-area" style="display:flex;gap:8px;align-items:center"></div>
+      <button class="hamburger"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+
+<div class="container" style="padding-top:28px;padding-bottom:60px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px">
+    <div><h1 style="font-size:1.8rem">📦 My Orders</h1><p style="color:var(--text-muted);margin-top:4px;font-size:0.9rem">Track and manage your orders</p></div>
+    <a href="/shop" class="btn btn-outline btn-sm">Shop More</a>
+  </div>
+  
+  <!-- Filter tabs -->
+  <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap" id="orderFilters">
+    <button class="btn btn-primary btn-sm" onclick="filterOrders('all', this)">All Orders</button>
+    <button class="btn btn-outline btn-sm" onclick="filterOrders('placed', this)">Placed</button>
+    <button class="btn btn-outline btn-sm" onclick="filterOrders('dispatched', this)">In Transit</button>
+    <button class="btn btn-outline btn-sm" onclick="filterOrders('delivered', this)">Delivered</button>
+    <button class="btn btn-outline btn-sm" onclick="filterOrders('cancelled', this)">Cancelled</button>
+  </div>
+
+  <div id="ordersContent"><div class="spinner"></div></div>
+</div>
+
+<div id="main-footer"></div>
+<script src="/js/app.js"></script>
+<script>
+let allOrders = [];
+
+async function loadOrders() {
+  if (!Auth.isLoggedIn()) { window.location = '/login'; return; }
+  try {
+    const d = await apiFetch('/api/orders/my');
+    allOrders = d.orders || [];
+    renderOrders(allOrders);
+  } catch (err) { document.getElementById('ordersContent').innerHTML = `<div class="alert alert-error">${err.message}</div>`; }
+}
+
+function filterOrders(status, btn) {
+  document.querySelectorAll('#orderFilters button').forEach(b => { b.className = 'btn btn-outline btn-sm'; });
+  btn.className = 'btn btn-primary btn-sm';
+  const filtered = status === 'all' ? allOrders : allOrders.filter(o => o.orderStatus === status);
+  renderOrders(filtered);
+}
+
+const trackSteps = ['placed','confirmed','processing','dispatched','delivered'];
+const trackIcons = {'placed':'📝','confirmed':'✅','processing':'⚙️','dispatched':'🚚','delivered':'🏠','cancelled':'❌'};
+
+function renderOrders(orders) {
+  const el = document.getElementById('ordersContent');
+  if (!orders.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📦</div><div class="empty-title">No orders found</div><div class="empty-desc">When you place an order, it will appear here</div><a href="/shop" class="btn btn-primary">Start Shopping</a></div>`;
+    return;
+  }
+  el.innerHTML = orders.map(o => {
+    const stepIdx = trackSteps.indexOf(o.orderStatus);
+    return `
+    <div class="order-card">
+      <div class="order-header">
+        <div>
+          <div style="font-weight:700;color:var(--green-dark)">Order #${o.orderNumber}</div>
+          <div style="font-size:0.8rem;color:var(--gray-500)">Placed on ${new Date(o.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <span class="status status-${o.orderStatus}">${o.orderStatus}</span>
+          <span style="font-weight:700;color:var(--green-dark)">₹${o.totalAmount}</span>
+        </div>
+      </div>
+      ${o.orderStatus !== 'cancelled' ? `
+      <div style="padding:12px 20px;background:var(--gray-50);border-bottom:1px solid var(--gray-200)">
+        <div class="track-steps">
+          ${trackSteps.map((s,i) => `
+            <div class="track-step">
+              <div class="track-dot ${i < stepIdx ? 'done' : i === stepIdx ? 'active' : ''}">${trackIcons[s]}</div>
+              <div class="track-label">${s.charAt(0).toUpperCase()+s.slice(1)}</div>
+            </div>`).join('')}
+        </div>
+        ${o.estimatedDelivery ? `<div style="font-size:0.78rem;color:var(--gray-500);text-align:center">Expected: ${new Date(o.estimatedDelivery).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}</div>` : ''}
+      </div>` : ''}
+      <div class="order-items">
+        ${o.items.slice(0,3).map(item => `
+          <div class="order-item-row">
+            <img src="${item.image||'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=100'}" alt="${item.name}">
+            <div style="flex:1"><div style="font-size:0.88rem;font-weight:600">${item.name}</div><div style="font-size:0.78rem;color:var(--gray-500)">Qty: ${item.quantity} ${item.unit} · ₹${item.price}/${item.unit}</div></div>
+            <div style="font-weight:600;font-size:0.9rem">₹${item.price*item.quantity}</div>
+          </div>`).join('')}
+        ${o.items.length > 3 ? `<div style="font-size:0.8rem;color:var(--gray-500);padding:8px 0">+ ${o.items.length-3} more item(s)</div>` : ''}
+      </div>
+      <div class="order-footer">
+        <div style="font-size:0.82rem;color:var(--gray-500)">
+          📍 ${o.shippingAddress?.city}, ${o.shippingAddress?.state} · 
+          💳 ${o.paymentMethod?.toUpperCase()} · 
+          🚚 ${o.deliveryCharge === 0 ? 'Free Delivery' : '₹'+o.deliveryCharge+' delivery'}
+        </div>
+        <div style="display:flex;gap:8px">
+          ${['placed','confirmed'].includes(o.orderStatus) ? `<button class="btn btn-danger btn-sm" onclick="cancelOrder('${o._id}')">Cancel Order</button>` : ''}
+          ${o.orderStatus === 'delivered' ? `<a href="/shop" class="btn btn-outline btn-sm">Reorder</a>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function cancelOrder(id) {
+  if (!confirm('Are you sure you want to cancel this order?')) return;
+  try {
+    await apiFetch(`/api/orders/${id}/cancel`, { method: 'PUT' });
+    showToast('Order cancelled', 'info');
+    loadOrders();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+loadOrders();
+</script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product — HarvestDirect</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    .product-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+    .product-img-main { width: 100%; border-radius: 16px; height: 420px; object-fit: cover; box-shadow: var(--shadow-md); }
+    .info-price { font-size: 2rem; font-weight: 700; color: var(--green-dark); }
+    .info-original { font-size: 1.1rem; color: var(--gray-500); text-decoration: line-through; margin-left: 8px; }
+    .info-discount { background: rgba(230,57,70,0.1); color: var(--red); padding: 3px 10px; border-radius: 10px; font-size: 0.85rem; font-weight: 700; }
+    .product-meta { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+    .meta-tag { background: var(--gray-100); padding: 5px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 500; color: var(--green-dark); }
+    .section-divider { border: none; border-top: 1px solid var(--gray-200); margin: 20px 0; }
+    .review-card { padding: 16px; border: 1px solid var(--gray-200); border-radius: var(--radius-sm); margin-bottom: 12px; }
+    .review-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .review-author { font-weight: 600; font-size: 0.88rem; }
+    .review-date { font-size: 0.78rem; color: var(--gray-500); }
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--gray-200); margin-bottom: 20px; }
+    .tab { padding: 10px 18px; font-weight: 600; font-size: 0.88rem; cursor: pointer; border-bottom: 2px solid transparent; color: var(--gray-500); }
+    .tab.active { color: var(--green-dark); border-bottom-color: var(--green-dark); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    @media(max-width:768px) { .product-detail { grid-template-columns: 1fr; gap: 24px; } .product-img-main { height: 280px; } }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="/" class="nav-brand"><div class="logo-icon">🌾</div><div><div class="brand-text">HarvestDirect</div><div class="brand-sub">Farm to Table</div></div></a>
+    <div class="nav-links"><a href="/">Home</a><a href="/shop">Shop</a></div>
+    <div class="nav-actions">
+      <a href="/cart" class="cart-btn">🛒<span class="cart-count">0</span></a>
+      <div id="nav-user-area" style="display:flex;gap:8px;align-items:center"></div>
+      <button class="hamburger"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+
+<div class="container" style="padding-top:20px;padding-bottom:60px">
+  <div id="breadcrumb" class="breadcrumb"><a href="/">Home</a><span>›</span><a href="/shop">Shop</a><span>›</span><span id="breadProduct">Loading...</span></div>
+  <div id="productContent"><div class="spinner" style="margin:80px auto"></div></div>
+</div>
+
+<div id="main-footer"></div>
+<script src="/js/app.js"></script>
+<script>
+const productId = window.location.pathname.split('/').pop();
+let product = null;
+
+async function loadProduct() {
+  const el = document.getElementById('productContent');
+  try {
+    const d = await fetch(`/api/products/${productId}`).then(r => r.json());
+    product = d.product;
+    document.title = product.name + ' — HarvestDirect';
+    document.getElementById('breadProduct').textContent = product.name;
+    renderProduct(product);
+  } catch (err) { el.innerHTML = `<div class="alert alert-error">Product not found: ${err.message}</div>`; }
+}
+
+function renderProduct(p) {
+  const disc = p.originalPrice ? Math.round((1-p.price/p.originalPrice)*100) : 0;
+  const avgRating = p.ratings?.average || 0;
+  document.getElementById('productContent').innerHTML = `
+    <div class="product-detail">
+      <div>
+        <img class="product-img-main" src="${p.images?.[0] || 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600'}" alt="${p.name}" id="mainImg">
+        ${p.images?.length > 1 ? `<div style="display:flex;gap:8px;margin-top:10px">${p.images.map((img,i) => `<img src="${img}" style="width:70px;height:70px;border-radius:8px;object-fit:cover;cursor:pointer;border:2px solid ${i===0?'var(--green-mid)':'var(--gray-200)'}" onclick="switchImg('${img}',this)">`).join('')}</div>` : ''}
+      </div>
+      <div>
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          ${p.isOrganic ? '<span class="badge badge-organic">🌱 Organic</span>' : ''}
+          ${p.isFeatured ? '<span class="badge badge-featured">⭐ Featured</span>' : ''}
+          ${p.stock < 10 && p.stock > 0 ? '<span class="badge" style="background:#fef3c7;color:#92400e">⚠️ Low Stock</span>' : ''}
+          ${p.stock === 0 ? '<span class="badge" style="background:var(--gray-300);color:white">Out of Stock</span>' : ''}
+        </div>
+        <h1 style="font-size:1.8rem;margin-bottom:8px">${p.name}</h1>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+          <div style="color:var(--gold-dark);font-size:1.1rem">${'⭐'.repeat(Math.round(avgRating))}</div>
+          <span style="font-weight:700">${avgRating.toFixed(1)}</span>
+          <span style="color:var(--gray-500);font-size:0.88rem">(${p.ratings?.count || 0} reviews) · ${p.soldCount || 0} sold</span>
+        </div>
+        <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:16px">
+          <span class="info-price">₹${p.price}</span>
+          <span class="info-original">${p.originalPrice ? '₹'+p.originalPrice : ''}</span>
+          <span style="font-size:0.88rem;color:var(--gray-500)">/ ${p.unit}</span>
+          ${disc > 0 ? `<span class="info-discount">${disc}% off</span>` : ''}
+        </div>
+        <div class="product-meta">
+          <span class="meta-tag">🌾 ${p.farmerName}</span>
+          <span class="meta-tag">📍 ${p.farmerLocation}</span>
+          <span class="meta-tag">🚚 Delivery in ${p.deliveryDays} day${p.deliveryDays > 1 ? 's' : ''}</span>
+          ${p.harvestDate ? `<span class="meta-tag">🌿 Harvested: ${new Date(p.harvestDate).toLocaleDateString('en-IN')}</span>` : ''}
+        </div>
+        <p style="color:var(--text-muted);line-height:1.8;margin-bottom:20px;font-size:0.92rem">${p.description}</p>
+        <hr class="section-divider">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+          <div class="qty-selector">
+            <button class="qty-btn" onclick="changeQty(-1)">−</button>
+            <input class="qty-input" type="number" id="qtyInput" value="1" min="1" max="${p.stock}">
+            <button class="qty-btn" onclick="changeQty(1)">+</button>
+          </div>
+          <span style="font-size:0.82rem;color:var(--gray-500)">${p.stock > 0 ? p.stock + ' ' + p.unit + ' available' : 'Out of stock'}</span>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primary btn-lg" onclick="addToCart()" ${p.stock === 0 ? 'disabled style="background:var(--gray-300);cursor:not-allowed"' : ''}>🛒 Add to Cart</button>
+          <button class="btn btn-outline" onclick="Wishlist.toggle('${p._id}', this)" id="wishBtn">🤍 Save</button>
+          <button class="btn btn-gold" onclick="buyNow()" ${p.stock === 0 ? 'disabled' : ''}>⚡ Buy Now</button>
+        </div>
+        <div style="background:var(--gray-50);border-radius:var(--radius-sm);padding:14px;margin-top:20px">
+          <div style="font-size:0.82rem;color:var(--gray-500);display:flex;flex-direction:column;gap:5px">
+            <span>✅ Free delivery on orders above ₹500</span>
+            <span>🔄 Easy returns within 24 hours</span>
+            <span>🌱 Freshness guaranteed or full refund</span>
+            <span>💳 COD, UPI, Card — all accepted</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div style="margin-top:48px">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('nutrition')">🥗 Nutrition & Storage</div>
+        <div class="tab" onclick="switchTab('farmer')">🌾 About Farmer</div>
+        <div class="tab" onclick="switchTab('reviews')">⭐ Reviews (${p.reviews?.length || 0})</div>
+        <div class="tab" onclick="switchTab('write')">✏️ Write Review</div>
+      </div>
+      <div class="tab-content active" id="tab-nutrition">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div class="card"><div style="font-weight:700;margin-bottom:8px;color:var(--green-dark)">🥗 Nutrition Info</div><p style="font-size:0.9rem;color:var(--text-muted);line-height:1.7">${p.nutritionInfo || 'Nutrition information not available.'}</p></div>
+          <div class="card"><div style="font-weight:700;margin-bottom:8px;color:var(--green-dark)">📦 Storage Tips</div><p style="font-size:0.9rem;color:var(--text-muted);line-height:1.7">${p.storageInfo || 'Refer to packaging for storage instructions.'}</p></div>
+        </div>
+      </div>
+      <div class="tab-content" id="tab-farmer">
+        <div class="card" style="display:flex;gap:20px;align-items:center">
+          <div style="width:80px;height:80px;border-radius:50%;background:var(--green-muted);display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0">🌾</div>
+          <div>
+            <div style="font-size:1.1rem;font-weight:700;color:var(--green-dark);margin-bottom:4px">${p.farmerName}</div>
+            <div style="color:var(--gray-500);font-size:0.88rem;margin-bottom:8px">📍 ${p.farmerLocation}</div>
+            <p style="font-size:0.9rem;color:var(--text-muted);line-height:1.7">This product is sourced directly from ${p.farmerName}'s farm in ${p.farmerLocation}. We verify all our farmers to ensure quality and fair practices.</p>
+          </div>
+        </div>
+      </div>
+      <div class="tab-content" id="tab-reviews">
+        ${(p.reviews?.length) ? p.reviews.map(r => `
+          <div class="review-card">
+            <div class="review-header">
+              <span class="review-author">${r.userName}</span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span style="color:var(--gold-dark)">${'⭐'.repeat(r.rating)}</span>
+                <span class="review-date">${new Date(r.createdAt).toLocaleDateString('en-IN')}</span>
+              </div>
+            </div>
+            <p style="font-size:0.9rem;color:var(--text-muted)">${r.comment}</p>
+          </div>`).join('') : '<div class="empty-state" style="padding:40px 0"><div class="empty-icon">💬</div><div class="empty-title">No reviews yet</div><div class="empty-desc">Be the first to review this product!</div></div>'}
+      </div>
+      <div class="tab-content" id="tab-write">
+        <div class="card" style="max-width:500px">
+          <h3 style="margin-bottom:16px;font-size:1rem">Write a Review</h3>
+          <div id="reviewAlert"></div>
+          <div class="form-group">
+            <label class="form-label">Rating *</label>
+            <div style="display:flex;gap:6px" id="starRating">
+              ${[1,2,3,4,5].map(n => `<button type="button" class="star-btn" data-val="${n}" onclick="setRating(${n})" style="font-size:1.8rem;background:none;border:none;cursor:pointer;color:var(--gray-300);transition:color 0.1s">⭐</button>`).join('')}
+            </div>
+            <input type="hidden" id="ratingVal" value="0">
+          </div>
+          <div class="form-group"><label class="form-label">Comment *</label><textarea class="form-textarea" id="reviewComment" rows="4" placeholder="Share your experience with this product..."></textarea></div>
+          <button class="btn btn-primary" onclick="submitReview()">📤 Submit Review</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RELATED PRODUCTS -->
+    <div style="margin-top:48px">
+      <h2 style="margin-bottom:20px;font-size:1.3rem">More from this Category</h2>
+      <div id="relatedProducts" class="products-grid"><div class="spinner"></div></div>
+    </div>
+  `;
+  loadRelated(p.category, p._id);
+}
+
+async function loadRelated(category, excludeId) {
+  try {
+    const d = await fetch(`/api/products?category=${category}&limit=4`).then(r => r.json());
+    const filtered = (d.products || []).filter(p => p._id !== excludeId).slice(0, 4);
+    document.getElementById('relatedProducts').innerHTML = filtered.length ? filtered.map(p => renderProductCard(p)).join('') : '<p style="color:var(--gray-500)">No related products</p>';
+  } catch { document.getElementById('relatedProducts').innerHTML = ''; }
+}
+
+function switchImg(src, el) {
+  document.getElementById('mainImg').src = src;
+  document.querySelectorAll('.thumb-img').forEach(i => i.style.borderColor = 'var(--gray-200)');
+  if (el) el.style.borderColor = 'var(--green-mid)';
+}
+
+function changeQty(delta) {
+  const input = document.getElementById('qtyInput');
+  let val = parseInt(input.value) + delta;
+  val = Math.max(1, Math.min(val, product?.stock || 99));
+  input.value = val;
+}
+
+async function addToCart() {
+  const qty = parseInt(document.getElementById('qtyInput')?.value || 1);
+  await Cart.addItem(productId, qty);
+}
+
+function buyNow() {
+  if (!Auth.isLoggedIn()) { window.location = '/login'; return; }
+  const qty = parseInt(document.getElementById('qtyInput')?.value || 1);
+  Cart.addItem(productId, qty).then(() => window.location = '/cart');
+}
+
+let selectedRating = 0;
+function setRating(n) {
+  selectedRating = n;
+  document.getElementById('ratingVal').value = n;
+  document.querySelectorAll('.star-btn').forEach((b, i) => b.style.color = i < n ? 'var(--gold-dark)' : 'var(--gray-300)');
+}
+
+async function submitReview() {
+  if (!Auth.isLoggedIn()) { window.location = '/login?redirect=' + window.location.pathname; return; }
+  if (!selectedRating) { showToast('Please select a rating', 'error'); return; }
+  const comment = document.getElementById('reviewComment').value.trim();
+  if (!comment) { showToast('Please write a comment', 'error'); return; }
+  try {
+    await apiFetch(`/api/products/${productId}/review`, { method: 'POST', body: JSON.stringify({ rating: selectedRating, comment }) });
+    showToast('Review submitted! Thank you 🙏');
+    setTimeout(() => loadProduct(), 500);
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['nutrition','farmer','reviews','write'][i] === name));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+loadProduct();
+</script>
+</body>
+</html>

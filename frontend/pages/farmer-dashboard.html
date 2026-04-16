@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Farmer Dashboard — HarvestDirect</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    .farmer-layout { display: grid; grid-template-columns: 240px 1fr; gap: 24px; }
+    .f-sidebar { background: white; border-radius: 14px; padding: 20px; box-shadow: 0 2px 12px rgba(26,58,42,0.07); height: fit-content; position: sticky; top: 90px; }
+    .f-avatar { width: 64px; height: 64px; background: linear-gradient(135deg,#8b5e3c,#c49a6c); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 12px; }
+    .f-menu-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; font-weight: 500; color: #4a5e52; transition: all 0.2s; background: none; border: none; width: 100%; font-family: 'DM Sans',sans-serif; }
+    .f-menu-item:hover, .f-menu-item.active { background: #f0faf4; color: #2d6a4f; }
+    .stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: white; border-radius: 14px; padding: 20px; box-shadow: 0 2px 12px rgba(26,58,42,0.07); }
+    .stat-icon { font-size: 1.8rem; margin-bottom: 8px; }
+    .stat-val { font-family: 'Playfair Display',serif; font-size: 1.8rem; font-weight: 700; color: #2d6a4f; }
+    .stat-lbl { font-size: 0.8rem; color: #8fa898; margin-top: 2px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .product-row { display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: center; background: white; border-radius: 12px; padding: 14px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(26,58,42,0.06); }
+    .product-row img { width: 56px; height: 50px; object-fit: cover; border-radius: 8px; }
+    .prod-name { font-weight: 600; font-size: 0.9rem; }
+    .prod-meta { font-size: 0.78rem; color: #8fa898; margin-top: 2px; }
+    .prod-actions { display: flex; gap: 8px; }
+    .add-product-form { background: white; border-radius: 14px; padding: 28px; box-shadow: 0 2px 12px rgba(26,58,42,0.07); }
+    .form-3col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media(max-width:768px) { .farmer-layout{grid-template-columns:1fr} .f-sidebar{position:static} .stat-grid{grid-template-columns:1fr 1fr} .form-3col,.form-2col{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="/" class="nav-brand"><div class="logo-icon">🌾</div><div><div class="brand-text">HarvestDirect</div><div class="brand-sub">Farm to Table</div></div></a>
+    <div class="nav-links"><a href="/">Home</a><a href="/shop">Shop</a></div>
+    <div class="nav-actions"><div id="nav-user-area" style="display:flex;gap:8px;align-items:center"></div><button class="hamburger"><span></span><span></span><span></span></button></div>
+  </div>
+</nav>
+<section class="section">
+  <div class="container">
+    <div class="farmer-layout">
+      <aside class="f-sidebar">
+        <div class="f-avatar">🧑‍🌾</div>
+        <div style="text-align:center;font-family:'Playfair Display',serif;font-weight:700;color:#1a3a2a" id="fName">Farmer</div>
+        <div style="text-align:center;font-size:0.78rem;color:#52b788;margin-top:3px">✓ Verified Seller</div>
+        <nav style="margin-top:20px">
+          <button class="f-menu-item active" onclick="showPanel('overview',this)">📊 Overview</button>
+          <button class="f-menu-item" onclick="showPanel('products',this)">🌽 My Products</button>
+          <button class="f-menu-item" onclick="showPanel('add',this)">➕ Add Product</button>
+          <hr style="border:none;border-top:1px solid #e8f0eb;margin:10px 0">
+          <button class="f-menu-item" onclick="logout()" style="color:#e63946">🚪 Logout</button>
+        </nav>
+      </aside>
+      <main>
+        <div class="panel active" id="panel-overview">
+          <div class="stat-grid" id="statGrid"><div style="grid-column:1/-1;padding:40px;text-align:center"><div class="spinner" style="margin:0 auto"></div></div></div>
+          <div style="background:white;border-radius:14px;padding:24px;box-shadow:0 2px 12px rgba(26,58,42,0.07)">
+            <h3 style="font-family:'Playfair Display',serif;margin-bottom:16px;color:#1a3a2a">🌿 Quick Tips for Better Sales</h3>
+            <ul style="color:#4a5e52;line-height:2;font-size:0.9rem;padding-left:20px">
+              <li>Add high-quality photos with good natural lighting</li>
+              <li>Mark products as organic if they're pesticide-free</li>
+              <li>Keep your stock updated to avoid order cancellations</li>
+              <li>Competitive pricing increases visibility in search results</li>
+            </ul>
+          </div>
+        </div>
+        <div class="panel" id="panel-products">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+            <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;color:#1a3a2a">My Products</h2>
+            <button class="btn btn-primary btn-sm" onclick="showPanel('add',document.querySelectorAll('.f-menu-item')[2])">+ Add New</button>
+          </div>
+          <div id="myProductsList"><div style="text-align:center;padding:40px"><div class="spinner" style="margin:0 auto"></div></div></div>
+        </div>
+        <div class="panel" id="panel-add">
+          <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;color:#1a3a2a;margin-bottom:24px" id="formTitle">➕ Add New Product</h2>
+          <div class="add-product-form">
+            <input type="hidden" id="editProductId">
+            <div class="form-group"><label class="form-label">Product Name *</label><input class="form-input" id="pName" placeholder="e.g. Fresh Organic Tomatoes" required></div>
+            <div class="form-group"><label class="form-label">Description *</label><textarea class="form-textarea" id="pDesc" placeholder="Describe your product — growing method, freshness, taste, etc." required></textarea></div>
+            <div class="form-3col">
+              <div class="form-group"><label class="form-label">Price (₹) *</label><input class="form-input" type="number" id="pPrice" placeholder="e.g. 45" min="1"></div>
+              <div class="form-group"><label class="form-label">Original/MRP (₹)</label><input class="form-input" type="number" id="pOriginalPrice" placeholder="e.g. 60"></div>
+              <div class="form-group"><label class="form-label">Stock *</label><input class="form-input" type="number" id="pStock" placeholder="Available quantity" min="0"></div>
+            </div>
+            <div class="form-2col">
+              <div class="form-group"><label class="form-label">Category *</label>
+                <select class="form-select" id="pCategory">
+                  <option value="vegetables">🥦 Vegetables</option>
+                  <option value="fruits">🍎 Fruits</option>
+                  <option value="dairy">🥛 Dairy</option>
+                  <option value="eggs">🥚 Eggs</option>
+                  <option value="grains">🌾 Grains</option>
+                  <option value="pulses">Pulses & Dal</option>
+                  <option value="spices">Spices</option>
+                  <option value="herbs">🌿 Herbs</option>
+                  <option value="honey">Honey & Jaggery</option>
+                  <option value="oilseeds">Oils & Seeds</option>
+                  <option value="dryfruits">Dry Fruits</option>
+                  <option value="flowers">Flowers</option>
+                  <option value="organic">🌱 Organic</option>
+                  <option value="seasonal">📦 Seasonal</option>
+                </select>
+              </div>
+              <div class="form-group"><label class="form-label">Unit *</label>
+                <select class="form-select" id="pUnit">
+                  <option value="kg">kg</option><option value="g">g (grams)</option>
+                  <option value="piece">piece</option><option value="dozen">dozen</option>
+                  <option value="litre">litre</option><option value="bunch">bunch</option>
+                  <option value="box">box</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group"><label class="form-label">Product Image URL</label><input class="form-input" id="pImage" placeholder="https://... (Unsplash or any image URL)"></div>
+            <div class="form-2col">
+              <div class="form-group"><label class="form-label">Nutrition Info</label><input class="form-input" id="pNutrition" placeholder="e.g. Rich in Vitamin C, Iron"></div>
+              <div class="form-group"><label class="form-label">Delivery Days</label><input class="form-input" type="number" id="pDelivery" value="2" min="1"></div>
+            </div>
+            <div style="display:flex;gap:16px;align-items:center;margin-bottom:20px">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.9rem;font-weight:500"><input type="checkbox" id="pOrganic" style="accent-color:#2d6a4f;width:18px;height:18px"> Mark as Organic</label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.9rem;font-weight:500"><input type="checkbox" id="pFeatured" style="accent-color:#2d6a4f;width:18px;height:18px"> Feature this product</label>
+            </div>
+            <div style="display:flex;gap:12px">
+              <button class="btn btn-primary" onclick="saveProduct()" style="padding:12px 32px" id="saveBtn">Save Product</button>
+              <button class="btn btn-outline" onclick="resetForm()">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</section>
+<script src="/js/app.js"></script>
+<script>
+if (!Auth.isLoggedIn() || !Auth.isFarmer()) { window.location.href = '/login?redirect=/farmer-dashboard'; }
+const user = Auth.getUser();
+if (user) document.getElementById('fName').textContent = user.name;
+let editingId = null;
+
+function showPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.querySelectorAll('.f-menu-item').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (id === 'products') loadMyProducts();
+}
+
+async function loadStats() {
+  try {
+    const data = await apiFetch('/api/farmers/stats');
+    const s = data.stats;
+    document.getElementById('statGrid').innerHTML = `
+      <div class="stat-card"><div class="stat-icon">🌽</div><div class="stat-val">${s.totalProducts}</div><div class="stat-lbl">Total Products</div></div>
+      <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-val">${s.activeProducts}</div><div class="stat-lbl">Active Listings</div></div>
+      <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-val">${s.totalOrders}</div><div class="stat-lbl">Orders Received</div></div>
+      <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-val">${formatPrice(s.totalRevenue)}</div><div class="stat-lbl">Total Revenue</div></div>`;
+  } catch(e) {
+    document.getElementById('statGrid').innerHTML = `<div class="alert alert-error" style="grid-column:1/-1">Could not load farmer stats: ${e.message}</div>`;
+  }
+}
+
+async function loadMyProducts() {
+  try {
+    const data = await apiFetch('/api/products?farmer='+user.id+'&limit=50');
+    const el = document.getElementById('myProductsList');
+    if (!data.products.length) { el.innerHTML = '<div style="text-align:center;padding:40px;color:#8fa898">No products yet. <button class="btn btn-sm btn-primary" onclick="showPanel(\'add\',document.querySelectorAll(\'.f-menu-item\')[2])">Add your first product!</button></div>'; return; }
+    el.innerHTML = data.products.map(p => `
+      <div class="product-row">
+        <img src="${p.images?.[0]||'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=100'}" alt="${p.name}" onerror="this.src='https://images.unsplash.com/photo-1540420773420-3366772f4999?w=100'">
+        <div>
+          <div class="prod-name">${p.name}</div>
+          <div class="prod-meta">₹${p.price}/${p.unit} · Stock: ${p.stock} · ${p.isActive?'<span style="color:#2d6a4f">Active</span>':'<span style="color:#e63946">Inactive</span>'}</div>
+          ${p.isOrganic?'<span style="font-size:0.72rem;background:#e8f7ef;color:#2d6a4f;padding:2px 8px;border-radius:20px">Organic</span>':''}
+        </div>
+        <div class="prod-actions">
+          <button class="btn btn-sm btn-outline" onclick="editProduct('${p._id}')">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteProduct('${p._id}',this)">Delete</button>
+        </div>
+      </div>`).join('');
+  } catch(e) { document.getElementById('myProductsList').innerHTML = '<div style="color:#e63946;padding:20px">Failed to load products.</div>'; }
+}
+
+async function editProduct(id) {
+  try {
+    const data = await apiFetch('/api/products/'+id);
+    const p = data.product;
+    editingId = id;
+    document.getElementById('editProductId').value = id;
+    document.getElementById('pName').value = p.name;
+    document.getElementById('pDesc').value = p.description;
+    document.getElementById('pPrice').value = p.price;
+    document.getElementById('pOriginalPrice').value = p.originalPrice||'';
+    document.getElementById('pStock').value = p.stock;
+    document.getElementById('pCategory').value = p.category;
+    document.getElementById('pUnit').value = p.unit;
+    document.getElementById('pImage').value = p.images?.[0]||'';
+    document.getElementById('pNutrition').value = p.nutritionInfo||'';
+    document.getElementById('pDelivery').value = p.deliveryDays||2;
+    document.getElementById('pOrganic').checked = p.isOrganic;
+    document.getElementById('pFeatured').checked = p.isFeatured;
+    document.getElementById('formTitle').textContent = '✏️ Edit Product';
+    document.getElementById('saveBtn').textContent = 'Update Product';
+    showPanel('add', document.querySelectorAll('.f-menu-item')[2]);
+    window.scrollTo(0,0);
+  } catch(e) { showToast('Failed to load product','error'); }
+}
+
+async function saveProduct() {
+  const name = document.getElementById('pName').value.trim();
+  const desc = document.getElementById('pDesc').value.trim();
+  const price = parseFloat(document.getElementById('pPrice').value);
+  const stock = parseInt(document.getElementById('pStock').value);
+  if (!name||!desc||!price||isNaN(stock)) { showToast('Please fill all required fields','warning'); return; }
+  const body = { name, description: desc, price, originalPrice: parseFloat(document.getElementById('pOriginalPrice').value)||undefined, stock, category: document.getElementById('pCategory').value, unit: document.getElementById('pUnit').value, images: [document.getElementById('pImage').value].filter(Boolean), nutritionInfo: document.getElementById('pNutrition').value, deliveryDays: parseInt(document.getElementById('pDelivery').value)||2, isOrganic: document.getElementById('pOrganic').checked, isFeatured: document.getElementById('pFeatured').checked };
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+  try {
+    if (editingId) await apiFetch('/api/products/'+editingId, { method:'PUT', body });
+    else await apiFetch('/api/products', { method:'POST', body });
+    showToast(editingId ? 'Product updated! ✅' : 'Product added! 🌱');
+    resetForm();
+    showPanel('products', document.querySelectorAll('.f-menu-item')[1]);
+    loadStats();
+  } catch(e) { showToast(e.message,'error'); btn.disabled=false; btn.textContent = editingId?'Update Product':'Save Product'; }
+}
+
+async function deleteProduct(id, btn) {
+  if (!confirm('Remove this product from your listings?')) return;
+  btn.disabled = true;
+  try {
+    await apiFetch('/api/products/'+id, { method:'DELETE' });
+    showToast('Product removed');
+    loadMyProducts();
+    loadStats();
+  } catch(e) { showToast(e.message,'error'); btn.disabled=false; }
+}
+
+function resetForm() {
+  editingId = null;
+  document.getElementById('pName').value=''; document.getElementById('pDesc').value='';
+  document.getElementById('pPrice').value=''; document.getElementById('pOriginalPrice').value='';
+  document.getElementById('pStock').value=''; document.getElementById('pImage').value='';
+  document.getElementById('pNutrition').value=''; document.getElementById('pOrganic').checked=false;
+  document.getElementById('pFeatured').checked=false; document.getElementById('editProductId').value='';
+  document.getElementById('formTitle').textContent='➕ Add New Product';
+  document.getElementById('saveBtn').textContent='Save Product';
+  document.getElementById('saveBtn').disabled=false;
+}
+loadStats();
+</script>
+</body></html>

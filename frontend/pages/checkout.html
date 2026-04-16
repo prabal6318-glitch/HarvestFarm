@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout — HarvestDirect</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    .checkout-layout { display: grid; grid-template-columns: 1fr 380px; gap: 28px; align-items: start; }
+    .step-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--green-dark); color: white; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; flex-shrink: 0; }
+    .step-title { font-weight: 700; font-size: 1rem; color: var(--green-dark); }
+    .pay-option { border: 2px solid var(--gray-200); border-radius: var(--radius-sm); padding: 14px 16px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .pay-option:hover, .pay-option.selected { border-color: var(--green-mid); background: var(--green-muted); }
+    .pay-option input { accent-color: var(--green-mid); }
+    .order-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--gray-100); }
+    .order-item img { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; }
+    @media(max-width:768px) { .checkout-layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="/" class="nav-brand"><div class="logo-icon">🌾</div><div><div class="brand-text">HarvestDirect</div><div class="brand-sub">Farm to Table</div></div></a>
+    <div class="nav-actions">
+      <a href="/cart" class="cart-btn">🛒<span class="cart-count">0</span></a>
+      <div id="nav-user-area" style="display:flex;gap:8px;align-items:center"></div>
+    </div>
+  </div>
+</nav>
+
+<div class="container" style="padding-top:28px;padding-bottom:60px">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:28px">
+    <a href="/cart" style="color:var(--green-pale);font-size:0.9rem">← Back to Cart</a>
+    <h1 style="font-size:1.5rem">Checkout</h1>
+  </div>
+  <div id="checkoutContent"><div class="spinner"></div></div>
+</div>
+
+<div id="main-footer"></div>
+<script src="/js/app.js"></script>
+<script>
+let cartData = null;
+
+async function loadCheckout() {
+  if (!Auth.isLoggedIn()) { window.location = '/login?redirect=/checkout'; return; }
+  try {
+    const [cartRes, userRes] = await Promise.all([apiFetch('/api/cart'), apiFetch('/api/auth/me')]);
+    cartData = cartRes.cart;
+    const user = userRes.user;
+    const items = cartData?.items || [];
+    if (!items.length) { window.location = '/cart'; return; }
+    const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
+    const delivery = subtotal >= 500 ? 0 : 40;
+    const total = subtotal + delivery;
+    const addr = user.address || {};
+    document.getElementById('checkoutContent').innerHTML = `
+      <div class="checkout-layout">
+        <div>
+          <!-- ADDRESS -->
+          <div class="card" style="margin-bottom:20px">
+            <div class="step-header"><div class="step-num">1</div><div class="step-title">Delivery Address</div></div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Full Name *</label><input class="form-input" id="shipName" value="${user.name}" required></div>
+              <div class="form-group"><label class="form-label">Phone *</label><input class="form-input" id="shipPhone" value="${user.phone||''}" placeholder="10-digit mobile" required></div>
+            </div>
+            <div class="form-group"><label class="form-label">Street Address *</label><input class="form-input" id="shipStreet" value="${addr.street||''}" placeholder="House no, street, area" required></div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">City *</label><input class="form-input" id="shipCity" value="${addr.city||''}" required></div>
+              <div class="form-group"><label class="form-label">State *</label><input class="form-input" id="shipState" value="${addr.state||''}" required></div>
+            </div>
+            <div class="form-group" style="max-width:180px"><label class="form-label">PIN Code *</label><input class="form-input" id="shipPin" value="${addr.pincode||''}" placeholder="6 digits" maxlength="6" required></div>
+            <div class="form-group"><label class="form-label">Delivery Notes (optional)</label><textarea class="form-textarea" id="shipNotes" rows="2" placeholder="Gate instructions, landmark, etc."></textarea></div>
+          </div>
+
+          <!-- PAYMENT -->
+          <div class="card">
+            <div class="step-header"><div class="step-num">2</div><div class="step-title">Payment Method</div></div>
+            ${[['cod','💵 Cash on Delivery','Pay when your order arrives'],['upi','📱 UPI (GPay, PhonePe, Paytm)','Instant payment via UPI'],['card','💳 Credit / Debit Card','Visa, Mastercard, RuPay'],['netbanking','🏦 Net Banking','All major banks supported']].map(([v,l,d]) => `
+            <div class="pay-option" id="pay-${v}" onclick="selectPayment('${v}')">
+              <input type="radio" name="payment" value="${v}" ${v==='cod'?'checked':''}>
+              <div><div style="font-weight:600;font-size:0.9rem">${l}</div><div style="font-size:0.78rem;color:var(--gray-500)">${d}</div></div>
+            </div>`).join('')}
+          </div>
+        </div>
+
+        <!-- ORDER SUMMARY -->
+        <div class="card" style="position:sticky;top:80px">
+          <h3 style="margin-bottom:16px;font-size:1rem">Order Summary</h3>
+          <div>${items.map(i => `
+            <div class="order-item">
+              <img src="${i.image||'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=100'}" alt="${i.name}">
+              <div style="flex:1">
+                <div style="font-size:0.88rem;font-weight:600;line-height:1.3">${i.name}</div>
+                <div style="font-size:0.78rem;color:var(--gray-500)">Qty: ${i.quantity} ${i.unit} · ₹${i.price}/${i.unit}</div>
+              </div>
+              <div style="font-weight:700;font-size:0.9rem">₹${i.price*i.quantity}</div>
+            </div>`).join('')}</div>
+          <div style="border-top:1px solid var(--gray-200);margin-top:12px;padding-top:12px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:0.9rem"><span>Subtotal</span><span>₹${subtotal}</span></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:0.9rem"><span>Delivery</span><span style="color:${delivery===0?'#16a34a':'inherit'}">${delivery===0?'FREE':'₹'+delivery}</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:1.1rem;font-weight:700;color:var(--green-dark);border-top:1px solid var(--gray-200);padding-top:10px;margin-top:6px"><span>Total</span><span>₹${total}</span></div>
+          </div>
+          <div id="placeAlert" style="margin-top:12px"></div>
+          <button class="btn btn-primary btn-block btn-lg" style="margin-top:16px" onclick="placeOrder()">🎉 Place Order</button>
+          <div style="margin-top:12px;text-align:center;font-size:0.75rem;color:var(--gray-500)">By placing this order you agree to our Terms of Service</div>
+        </div>
+      </div>`;
+    selectPayment('cod');
+  } catch (err) { document.getElementById('checkoutContent').innerHTML = `<div class="alert alert-error">${err.message}</div>`; }
+}
+
+function selectPayment(method) {
+  document.querySelectorAll('.pay-option').forEach(el => el.classList.remove('selected'));
+  const el = document.getElementById('pay-' + method);
+  if (el) { el.classList.add('selected'); el.querySelector('input').checked = true; }
+}
+
+async function placeOrder() {
+  const fields = ['shipName','shipPhone','shipStreet','shipCity','shipState','shipPin'];
+  const vals = fields.map(f => document.getElementById(f)?.value?.trim());
+  if (vals.some(v => !v)) { showToast('Please fill all required delivery fields', 'error'); return; }
+  const paymentMethod = document.querySelector('input[name="payment"]:checked')?.value || 'cod';
+  const orderData = {
+    shippingAddress: { name: vals[0], phone: vals[1], street: vals[2], city: vals[3], state: vals[4], pincode: vals[5] },
+    paymentMethod,
+    notes: document.getElementById('shipNotes')?.value || ''
+  };
+  const btn = document.querySelector('[onclick="placeOrder()"]');
+  btn.textContent = '⏳ Placing order...'; btn.disabled = true;
+  try {
+    const d = await apiFetch('/api/orders', { method: 'POST', body: JSON.stringify(orderData) });
+    showToast('Order placed successfully! 🎉');
+    window.location = `/orders`;
+  } catch (err) {
+    document.getElementById('placeAlert').innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    btn.textContent = '🎉 Place Order'; btn.disabled = false;
+  }
+}
+
+loadCheckout();
+</script>
+</body>
+</html>

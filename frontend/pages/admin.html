@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Admin Dashboard — HarvestDirect</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    body { background: #f4f6f4; }
+    .admin-layout { display: grid; grid-template-columns: 220px 1fr; gap: 0; min-height: 100vh; }
+    .admin-sidebar { background: #1a3a2a; color: white; padding: 0; position: fixed; top: 0; left: 0; height: 100vh; width: 220px; overflow-y: auto; z-index: 100; }
+    .admin-logo { padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .admin-logo-text { font-family: 'Playfair Display', serif; font-size: 1.2rem; color: white; }
+    .admin-logo-sub { font-size: 0.72rem; color: rgba(255,255,255,0.5); letter-spacing: 1px; text-transform: uppercase; }
+    .admin-nav { padding: 16px 0; }
+    .admin-nav-item { display: flex; align-items: center; gap: 10px; padding: 11px 20px; cursor: pointer; font-size: 0.88rem; font-weight: 500; color: rgba(255,255,255,0.7); transition: all 0.2s; border: none; background: none; width: 100%; font-family: 'DM Sans',sans-serif; text-decoration: none; }
+    .admin-nav-item:hover, .admin-nav-item.active { background: rgba(255,255,255,0.1); color: white; }
+    .admin-nav-item.active { border-left: 3px solid #52b788; }
+    .admin-main { margin-left: 220px; padding: 28px; }
+    .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .admin-title { font-family: 'Playfair Display', serif; font-size: 1.6rem; color: #1a3a2a; }
+    .stats-row { display: grid; grid-template-columns: repeat(5,1fr); gap: 16px; margin-bottom: 28px; }
+    .admin-stat { background: white; border-radius: 12px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .admin-stat-val { font-family: 'Playfair Display',serif; font-size: 1.8rem; font-weight: 700; }
+    .admin-stat-lbl { font-size: 0.78rem; color: #8fa898; margin-top: 2px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .data-table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .data-table th { background: #f5f9f6; padding: 12px 16px; text-align: left; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #4a5e52; }
+    .data-table td { padding: 12px 16px; font-size: 0.88rem; border-bottom: 1px solid #f5f5f5; vertical-align: middle; }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td { background: #fafcfa; }
+    .role-badge { padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
+    .role-admin { background: #fff0e6; color: #e65100; }
+    .role-farmer { background: #e8f5e9; color: #2e7d32; }
+    .role-customer { background: #e3f2fd; color: #1565c0; }
+    @media(max-width:768px) { .admin-sidebar{position:static;width:100%;height:auto} .admin-main{margin-left:0} .stats-row{grid-template-columns:1fr 1fr} .admin-layout{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-logo"><div class="admin-logo-text">🌾 HarvestDirect</div><div class="admin-logo-sub">Admin Panel</div></div>
+    <nav class="admin-nav">
+      <button class="admin-nav-item active" onclick="showPanel('overview',this)">📊 Overview</button>
+      <button class="admin-nav-item" onclick="showPanel('orders',this)">📦 Orders</button>
+      <button class="admin-nav-item" onclick="showPanel('products',this)">🌽 Products</button>
+      <button class="admin-nav-item" onclick="showPanel('users',this)">👥 Users</button>
+      <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:12px 0">
+      <a href="/" class="admin-nav-item">🌐 View Site</a>
+      <button class="admin-nav-item" onclick="logout()" style="color:#ef9a9a">🚪 Logout</button>
+    </nav>
+  </aside>
+  <main class="admin-main">
+    <div class="admin-header">
+      <div class="admin-title" id="adminPageTitle">Dashboard Overview</div>
+      <div style="font-size:0.85rem;color:#8fa898" id="adminTime"></div>
+    </div>
+    <div class="panel active" id="panel-overview">
+      <div class="stats-row" id="statsRow"><div style="grid-column:1/-1;padding:40px;text-align:center"><div class="spinner" style="margin:0 auto"></div></div></div>
+      <div style="background:white;border-radius:12px;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,0.06)">
+        <h3 style="font-family:'Playfair Display',serif;font-size:1.1rem;color:#1a3a2a;margin-bottom:16px">Recent Orders</h3>
+        <div id="recentOrdersTable"></div>
+      </div>
+    </div>
+    <div class="panel" id="panel-orders">
+      <h3 style="font-family:'Playfair Display',serif;font-size:1.2rem;color:#1a3a2a;margin-bottom:20px">All Orders</h3>
+      <div id="ordersTable"><div style="text-align:center;padding:40px"><div class="spinner" style="margin:0 auto"></div></div></div>
+    </div>
+    <div class="panel" id="panel-products">
+      <h3 style="font-family:'Playfair Display',serif;font-size:1.2rem;color:#1a3a2a;margin-bottom:20px">All Products</h3>
+      <div id="productsTable"><div style="text-align:center;padding:40px"><div class="spinner" style="margin:0 auto"></div></div></div>
+    </div>
+    <div class="panel" id="panel-users">
+      <h3 style="font-family:'Playfair Display',serif;font-size:1.2rem;color:#1a3a2a;margin-bottom:20px">All Users</h3>
+      <div id="usersTable"><div style="text-align:center;padding:40px"><div class="spinner" style="margin:0 auto"></div></div></div>
+    </div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+if (!Auth.isLoggedIn() || !Auth.isAdmin()) { window.location.href = '/login?redirect=/admin'; }
+const statusLabels = { placed:'Placed',confirmed:'Confirmed',processing:'Packing',dispatched:'Dispatched',delivered:'Delivered',cancelled:'Cancelled' };
+document.getElementById('adminTime').textContent = new Date().toLocaleDateString('en-IN', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+function showPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.querySelectorAll('.admin-nav-item').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const titles = { overview:'Dashboard Overview', orders:'Orders Management', products:'Products Management', users:'User Management' };
+  document.getElementById('adminPageTitle').textContent = titles[id]||id;
+  if (id==='orders') loadOrders();
+  else if (id==='products') loadProducts();
+  else if (id==='users') loadUsers();
+}
+
+async function loadOverview() {
+  try {
+    const data = await apiFetch('/api/admin/stats');
+    const s = data.stats;
+    document.getElementById('statsRow').innerHTML = `
+      <div class="admin-stat"><div class="admin-stat-val" style="color:#2d6a4f">${s.totalUsers}</div><div class="admin-stat-lbl">👥 Total Users</div></div>
+      <div class="admin-stat"><div class="admin-stat-val" style="color:#8b5e3c">${s.farmers}</div><div class="admin-stat-lbl">🚜 Farmers</div></div>
+      <div class="admin-stat"><div class="admin-stat-val" style="color:#1565c0">${s.totalProducts}</div><div class="admin-stat-lbl">🌽 Products</div></div>
+      <div class="admin-stat"><div class="admin-stat-val" style="color:#6a1b9a">${s.totalOrders}</div><div class="admin-stat-lbl">📦 Orders</div></div>
+      <div class="admin-stat"><div class="admin-stat-val" style="color:#2e7d32">${formatPrice(s.revenue)}</div><div class="admin-stat-lbl">💰 Revenue</div></div>`;
+    const ro = s.recentOrders || [];
+    document.getElementById('recentOrdersTable').innerHTML = ro.length ? `
+      <table class="data-table"><thead><tr><th>Order #</th><th>Customer</th><th>Amount</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+      <tbody>${ro.map(o=>`<tr><td><strong>#${o.orderNumber}</strong></td><td>${o.user?.name||'-'}</td><td>${formatPrice(o.totalAmount)}</td><td><span class="status-badge status-${o.orderStatus}">${statusLabels[o.orderStatus]}</span></td><td>${formatDate(o.createdAt)}</td><td><select onchange="updateOrderStatus('${o._id}',this.value)" style="padding:4px 8px;border:1px solid #e8f0eb;border-radius:6px;font-size:0.8rem">
+        ${['placed','confirmed','processing','dispatched','delivered','cancelled'].map(s=>`<option value="${s}" ${o.orderStatus===s?'selected':''}>${statusLabels[s]}</option>`).join('')}
+      </select></td></tr>`).join('')}</tbody></table>` : '<div style="text-align:center;padding:30px;color:#8fa898">No orders yet</div>';
+  } catch(e) {
+    document.getElementById('statsRow').innerHTML = `<div class="alert alert-error" style="grid-column:1/-1">Could not load admin stats: ${e.message}</div>`;
+    document.getElementById('recentOrdersTable').innerHTML = '';
+  }
+}
+
+async function loadOrders() {
+  try {
+    const data = await apiFetch('/api/admin/orders');
+    document.getElementById('ordersTable').innerHTML = data.orders.length ? `
+      <table class="data-table"><thead><tr><th>Order #</th><th>Customer</th><th>Items</th><th>Amount</th><th>Payment</th><th>Status</th><th>Date</th><th>Update</th></tr></thead>
+      <tbody>${data.orders.map(o=>`<tr><td><strong>#${o.orderNumber}</strong></td><td><div>${o.user?.name||'-'}</div><div style="font-size:0.75rem;color:#8fa898">${o.user?.email||''}</div></td><td>${o.items.length} items</td><td>${formatPrice(o.totalAmount)}</td><td style="text-transform:uppercase;font-size:0.8rem">${o.paymentMethod}</td><td><span class="status-badge status-${o.orderStatus}">${statusLabels[o.orderStatus]}</span></td><td>${formatDate(o.createdAt)}</td><td><select onchange="updateOrderStatus('${o._id}',this.value)" style="padding:4px 8px;border:1px solid #e8f0eb;border-radius:6px;font-size:0.8rem">
+        ${['placed','confirmed','processing','dispatched','delivered','cancelled'].map(s=>`<option value="${s}" ${o.orderStatus===s?'selected':''}>${statusLabels[s]}</option>`).join('')}
+      </select></td></tr>`).join('')}</tbody></table>` : '<div style="text-align:center;padding:40px;color:#8fa898">No orders found</div>';
+  } catch(e) {
+    document.getElementById('ordersTable').innerHTML = `<div class="alert alert-error">Could not load orders: ${e.message}</div>`;
+  }
+}
+
+async function loadProducts() {
+  try {
+    const data = await apiFetch('/api/admin/products');
+    document.getElementById('productsTable').innerHTML = data.products.length ? `
+      <table class="data-table"><thead><tr><th>Product</th><th>Farmer</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th></tr></thead>
+      <tbody>${data.products.map(p=>`<tr><td><strong>${p.name}</strong>${p.isOrganic?'<span style="margin-left:6px;font-size:0.7rem;background:#e8f7ef;color:#2d6a4f;padding:1px 6px;border-radius:10px">Organic</span>':''}</td><td>${p.farmer?.name||'-'}</td><td style="text-transform:capitalize">${p.category}</td><td>₹${p.price}/${p.unit}</td><td>${p.stock}</td><td>${p.isActive?'<span style="color:#2d6a4f">✓ Active</span>':'<span style="color:#e63946">✗ Inactive</span>'}</td></tr>`).join('')}</tbody></table>` : '<div style="text-align:center;padding:40px;color:#8fa898">No products found</div>';
+  } catch(e) {
+    document.getElementById('productsTable').innerHTML = `<div class="alert alert-error">Could not load products: ${e.message}</div>`;
+  }
+}
+
+async function loadUsers() {
+  try {
+    const data = await apiFetch('/api/admin/users');
+    document.getElementById('usersTable').innerHTML = data.users.length ? `
+      <table class="data-table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Joined</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>${data.users.map(u=>`<tr><td><strong>${u.name}</strong></td><td>${u.email}</td><td>${u.phone||'-'}</td><td><span class="role-badge role-${u.role}">${u.role}</span></td><td>${formatDate(u.createdAt)}</td><td>${u.isActive?'<span style="color:#2d6a4f">Active</span>':'<span style="color:#e63946">Disabled</span>'}</td><td><button class="btn btn-sm ${u.isActive?'btn-danger':''}" style="${!u.isActive?'background:#e8f5e9;color:#2d6a4f':''}" onclick="toggleUser('${u._id}',this)">${u.isActive?'Disable':'Enable'}</button></td></tr>`).join('')}</tbody></table>` : '<div style="text-align:center;padding:40px;color:#8fa898">No users found</div>';
+  } catch(e) {
+    document.getElementById('usersTable').innerHTML = `<div class="alert alert-error">Could not load users: ${e.message}</div>`;
+  }
+}
+
+async function updateOrderStatus(id, status) {
+  try { await apiFetch('/api/admin/orders/'+id+'/status', { method:'PUT', body:{status} }); showToast('Order status updated'); } catch(e) { showToast(e.message,'error'); }
+}
+
+async function toggleUser(id, btn) {
+  try { const data = await apiFetch('/api/admin/users/'+id+'/toggle', { method:'PUT' }); showToast('User status updated'); loadUsers(); } catch(e) { showToast(e.message,'error'); }
+}
+
+loadOverview();
+</script>
+</body></html>
